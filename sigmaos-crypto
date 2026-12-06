@@ -1,0 +1,97 @@
+#!/usr/bin/env bash
+# sigmaos-crypto — disk encryption management for SigmaOS.
+# LUKS status/open/close/luksFormat-info via cryptsetup + lsblk.
+# Inspired by GNOME Disks' encryption UI and Debian cryptsetup tooling.
+# Destructive ops (luksFormat) are refused — use cryptsetup directly.
+#
+# Commands:
+#   sigmaos-crypto status          Show encrypted devices and LUKS info
+#   sigmaos-crypto open DEV NAME   Unlock a LUKS device (needs root)
+#   sigmaos-crypto close NAME      Lock a mapped device (needs root)
+#   sigmaos-crypto info DEV        Show LUKS header info
+#   -h, --help                     Show this help
+#
+# Exit code: 0 ok, 1 usage error, 2 cryptsetup missing.
+
+set -u
+PROG="sigmaos-crypto"
+CRYPTSETUP="${SIGMAOS_CRYPTO_CRYPTSETUP:-cryptsetup}"
+LSBLK="${SIGMAOS_CRYPTO_LSBLK:-lsblk}"
+SUDO="${SIGMAOS_SUDO:-sudo}"
+
+usage() {
+    cat <<EOF
+Usage: $PROG <command> [args]
+
+  status          Show block devices, encryption, and LUKS mappings
+  open DEV NAME   Unlock LUKS device DEV as mapper NAME (root)
+  close NAME      Remove mapper NAME (root)
+  info DEV        Show LUKS header/dm-crypt info
+  -h, --help      Show this help
+
+Note: luksFormat is intentionally NOT exposed — use cryptsetup directly.
+EOF
+}
+
+have() { command -v "$1" >/dev/null 2>&1; }
+
+is_luks() { "$CRYPTSETUP" isLuks "$1" 2>/dev/null; }
+
+cmd_status() {
+    have "$LSBLK" || { echo "$PROG: lsblk not found" >&2; return 2; }
+    echo "== Block devices =="
+    "$LSBLK" -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS,MODEL 2>/dev/null | grep -vE 'loop|rom' | head -25
+    echo
+    echo "== LUKS devices =="
+    local found=0 dev
+    for dev in /dev/sd?* /dev/nvme?n?* /dev/vd?* /dev/mmcblk?p*; do
+        [[ -b "$dev" ]] || continue
+        # skip partitions — cryptsetup isLuks on whole disk or partition
+        if have "$CRYPTSETUP" && "$CRYPTSETUP" isLuks "$dev" 2>/dev/null; then
+            found=1
+            printf '  %s: LUKS%s\n' "$dev" "$(lsblk -no TYPE "$dev" 2>/dev/null | grep -q crypt && echo ' (mapped)')"
+        fi
+    done
+    [[ $found -eq 0 ]] && echo "  (no LUKS devices detected)"
+    echo
+    echo "== Active dm-crypt mappings =="
+    if have "$CRYPTSETUP"; then
+        "$CRYPTSETUP" status 2>/dev/null | head -20 || echo "  (none)"
+    fi
+}
+
+cmd_info() {
+    local dev="${1:-}"
+    [[ -z "$dev" ]] && { echo "Usage: $PROG info DEV" >&2; return 1; }
+    have "$CRYPTSETUP" || { echo "$PROG: cryptsetup not found" >&2; return 2; }
+    "$CRYPTSETUP" luksDump "$dev" 2>/dev/null | head -20 || \
+        { echo "$PROG: $dev is not a LUKS device" >&2; return 1; }
+}
+
+cmd_open() {
+    local dev="${1:-}" name="${2:-}"
+    [[ -z "$dev" || -z "$name" ]] && { echo "Usage: $PROG open DEV NAME" >&2; return 1; }
+    have "$CRYPTSETUP" || { echo "$PROG: cryptsetup not found" >&2; return 2; }
+    # Name sanity: mapper names are simple identifiers.
+    [[ "$name" =~ ^[a-zA-Z0-9_-]+$ ]] || { echo "$PROG: invalid mapper name" >&2; return 1; }
+    echo "Unlocking $dev as /dev/mapper/$name (you will be prompted for passphrase)"
+    "$SUDO" "$CRYPTSETUP" open "$dev" "$name"
+}
+
+cmd_close() {
+    local name="${1:-}"
+    [[ -z "$name" ]] && { echo "Usage: $PROG close NAME" >&2; return 1; }
+    have "$CRYPTSETUP" || { echo "$PROG: cryptsetup not found" >&2; return 2; }
+    [[ -e "/dev/mapper/$name" ]] || { echo "$PROG: no such mapping: $name" >&2; return 1; }
+    echo "Closing /dev/mapper/$name"
+    "$SUDO" "$CRYPTSETUP" close "$name"
+}
+
+case "${1:-status}" in
+    status)   cmd_status ;;
+    open)     shift; cmd_open "$@" ;;
+    close)    shift; cmd_close "$@" ;;
+    info)     shift; cmd_info "$@" ;;
+    -h|--help|help) usage; exit 0 ;;
+    *) echo "$PROG: unknown command: $1" >&2; usage >&2; exit 1 ;;
+esac
