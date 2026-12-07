@@ -39,6 +39,24 @@ is_luks() { "$CRYPTSETUP" isLuks "$1" 2>/dev/null; }
 
 cmd_status() {
     have "$LSBLK" || { echo "$PROG: lsblk not found" >&2; return 2; }
+    if [[ "${1:-}" == "--json" ]]; then
+        local luks_json="["
+        local first=1 dev
+        for dev in /dev/sd?* /dev/nvme?n?* /dev/vd?* /dev/mmcblk?p*; do
+            [[ -b "$dev" ]] || continue
+            if have "$CRYPTSETUP" && "$CRYPTSETUP" isLuks "$dev" 2>/dev/null; then
+                local mapped=false
+                lsblk -no TYPE "$dev" 2>/dev/null | grep -q crypt && mapped=true
+                (( first )) || luks_json+=","
+                first=0
+                luks_json+="$(printf '{"device":"%s","mapped":%s}' "$dev" "$mapped")"
+            fi
+        done
+        luks_json+="]"
+        "$LSBLK" -J -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS,MODEL 2>/dev/null | \
+            python3 -c 'import sys,json; d=json.load(sys.stdin); d["luks"]=json.loads(sys.argv[1]); print(json.dumps(d))' "$luks_json"
+        return
+    fi
     echo "== Block devices =="
     "$LSBLK" -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS,MODEL 2>/dev/null | grep -vE 'loop|rom' | head -25
     echo
@@ -82,13 +100,14 @@ cmd_close() {
     local name="${1:-}"
     [[ -z "$name" ]] && { echo "Usage: $PROG close NAME" >&2; return 1; }
     have "$CRYPTSETUP" || { echo "$PROG: cryptsetup not found" >&2; return 2; }
+    [[ "$name" =~ ^[a-zA-Z0-9_-]+$ ]] || { echo "$PROG: invalid mapper name" >&2; return 1; }
     [[ -e "/dev/mapper/$name" ]] || { echo "$PROG: no such mapping: $name" >&2; return 1; }
     echo "Closing /dev/mapper/$name"
     "$SUDO" "$CRYPTSETUP" close "$name"
 }
 
 case "${1:-status}" in
-    status)   cmd_status ;;
+    status)   shift; cmd_status "$@" ;;
     open)     shift; cmd_open "$@" ;;
     close)    shift; cmd_close "$@" ;;
     info)     shift; cmd_info "$@" ;;
