@@ -1,6 +1,6 @@
 ---
 name: sigmaos-crypto-maintenance
-description: Maintain SigmaOS-crypto (sigmaos): Disk encryption management — LUKS status/info/open/close via cryptsetup+lsblk; luksFormat intentionally not exposed.
+description: "Maintain SigmaOS-crypto (sigmaos): Disk encryption management — LUKS status/info/open/close via cryptsetup+lsblk; luksFormat intentionally not exposed."
 ---
 
 # SigmaOS-crypto Maintenance & Parity Skill
