@@ -3,7 +3,7 @@ name = "sigmaos-crypto"
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
-description = "Disk encryption management â LUKS status/info/open/close via cryptsetup+lsblk; luksFormat intentionally not exposed."
+description = "Disk encryption management — LUKS status/info/open/close via cryptsetup+lsblk; luksFormat intentionally not exposed."
 [[bin]]
 name = "sigmaos-crypto"
 path = "src/main.rs"
