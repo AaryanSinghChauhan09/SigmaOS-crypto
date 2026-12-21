@@ -59,3 +59,14 @@ Architectural and reliability patterns inspired by mature open-source components
 1. Implement capability-based sandboxing, constant-time secret verification, and tamper-evident audit trails (Polkit/age/bubblewrap pattern).
 2. Expand negative/adversarial test suites covering privilege escalation, path traversal, and malformed policy rules.
 3. Integrate automated secret-scanning and dependency-vulnerability audits into every PR/CI run.
+
+<!-- sigmaos-whats-next:begin -->
+
+## What's next
+
+- **Declared maturity:** `Stable`
+- **Test evidence:** bash -n clean; usage paths verified
+- Regression-watch: keep parity audits green, respond to fleet issues, and document behavior changes in `wiki/`.
+- Agent entry points: `AGENTS.md` (rules), `STATUS.md` (current state + fleet connections), `COMPONENT.toml` (contract), `wiki/` (full docs).
+
+<!-- sigmaos-whats-next:end -->
