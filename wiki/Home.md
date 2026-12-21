@@ -4,7 +4,7 @@ Disk encryption management — LUKS status/info/open/close via cryptsetup+lsblk;
 
 ## Overview
 
-`SigmaOS-crypto` is a SigmaOS component repository. It follows the fleet-wide
+`SigmaOS-crypto` — Disk encryption management — LUKS status/info/open/close via cryptsetup+lsblk; luksFormat intentionally not exposed. It follows the fleet-wide
 engineering principles: single responsibility, fail-fast errors, secure
 defaults, tested code, and SigmaOS identity only.
 
