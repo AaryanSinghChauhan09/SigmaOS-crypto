@@ -2,8 +2,8 @@
 
 - **Description:** Disk encryption management — LUKS status/info/open/close via cryptsetup+lsblk; luksFormat intentionally not exposed.
 - **Kind:** system_tool
-- **Language:** Rust · **Maturity:** Stable
-- **Implementation:** Rust crate — 1 source file(s), ~50 non-empty LOC + shell tool(s): `sigmaos-crypto`
+- **Language:** shell · **Maturity:** Stable
+- **Implementation:** shell tool(s): `sigmaos-crypto`
 - **Tests:** `tests/` present
 - **Provides:** `encryption_management`
 
@@ -28,10 +28,6 @@ bash -n clean; usage paths verified
 ## Quick start
 
 ```sh
-(no build recipe — see AGENTS.md)
-```
-
-```sh
 ./sigmaos-crypto --help
 ```
 
@@ -43,7 +39,8 @@ bash -n clean; usage paths verified
 ## Build & Test
 
 ```sh
-(no build recipe — see AGENTS.md)
+bash -n sigmaos-crypto
+./sigmaos-crypto
 ```
 
 ## Agent notes
