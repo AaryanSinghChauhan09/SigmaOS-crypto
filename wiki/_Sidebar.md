@@ -2,6 +2,7 @@
 
 - [Home](Home.md)
 - [crypto_Wiki](crypto_Wiki.md) — SigmaOS-crypto Component Wiki
+- [Development-Plan](Development-Plan.md) — SigmaOS-crypto — Development Plan
 
 ## Fleet
 
